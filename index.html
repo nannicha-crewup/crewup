@@ -118,15 +118,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
     <div id="availCal"></div>
     <button onclick="saveAvail()" data-t="save">บันทึกวันว่าง</button>
     <hr>
-    <h2>ขอลาวัน</h2>
-    <p class="muted">ลาวันไหน วันที่ลาจะถูกเอาออกจากวันว่างให้อัตโนมัติ (ลาหลายวันติดกันได้ เลือกตั้งแต่วันที่ถึงวันที่ — ถ้ามีกะวันนั้นอยู่แล้ว เจ้าของจะเห็นว่าต้องหาคนแทน)</p>
-    <div class="row"><label>ตั้งแต่วันที่ <input type="date" id="leaveReqFrom"></label><label>ถึงวันที่ <input type="date" id="leaveReqTo"></label></div>
-    <select id="leaveReqType"><option value="ลาป่วย">ลาป่วย</option><option value="ลากิจ">ลากิจ</option><option value="ลาพักร้อน">ลาพักร้อน</option></select>
+    <h2 data-t="leaveTitle">ขอลาวัน</h2>
+    <p class="muted" data-t="leaveNote">ลาวันไหน วันที่ลาจะถูกเอาออกจากวันว่างให้อัตโนมัติ (ลาหลายวันติดกันได้ เลือกตั้งแต่วันที่ถึงวันที่ — ถ้ามีกะวันนั้นอยู่แล้ว เจ้าของจะเห็นว่าต้องหาคนแทน)</p>
+    <div class="row"><label><span data-t="leaveFrom">ตั้งแต่วันที่</span> <input type="date" id="leaveReqFrom"></label><label><span data-t="leaveTo">ถึงวันที่</span> <input type="date" id="leaveReqTo"></label></div>
     <select id="leaveReqType"><option value="ลาป่วย">ลาป่วย</option><option value="ลากิจ">ลากิจ</option><option value="ลาพักร้อน">ลาพักร้อน</option></select>
     <input id="leaveReqReason" placeholder="เหตุผล (ถ้ามี)">
-    <button onclick="requestLeave()">ขอลา</button>
+    <button onclick="requestLeave()" data-t="leaveBtn">ขอลา</button>
     <p id="leaveReqMsg"></p>
-    <h2>วันลาของฉัน</h2>
+    <h2 data-t="leaveMyTitle">วันลาของฉัน</h2>
     <div id="myLeaves"></div>
   </div>
 
@@ -142,11 +141,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
     <button onclick="findRepl()" data-t="find">ค้นหา</button>
     <div id="findBox"></div>
     <hr>
-    <h2>แจ้งลา / ไม่มาทำงาน</h2>
-    <p class="muted">แจ้งล่วงหน้าว่ามาทำงานวันนั้นไม่ได้ เจ้าของจะเห็นคำขอและเลือกคนแทนให้เอง</p>
+    <h2 data-t="findLeaveTitle">แจ้งลา / ไม่มาทำงาน</h2>
+    <p class="muted" data-t="findLeaveNote">แจ้งล่วงหน้าว่ามาทำงานวันนั้นไม่ได้ เจ้าของจะเห็นคำขอและเลือกคนแทนให้เอง</p>
     <input type="date" id="leaveDate"><select id="leaveShop"></select>
     <input id="leaveReason" placeholder="เหตุผล (ถ้ามี)">
-    <button onclick="reportLeave()">แจ้งลา</button>
+    <button onclick="reportLeave()" data-t="reportBtn">แจ้งลา</button>
     <div id="leaveMsg"></div>
   </div>
 
@@ -256,9 +255,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 <script>
 let LANG='th', staffToken=null, me=null, ownerToken=null, adminToken=null, shops=[], availSet=new Set(), groupSel=new Set(), riderSel=new Set(), taxiPayerSel=null, isGroupMode=false;
 const T={
-th:{loginTitle:'เข้าสู่ระบบพนักงาน',loginNote:'กรอกชื่อ เบอร์มือถือ และรหัสส่วนตัวที่ลงทะเบียนไว้กับเจ้าของ ถ้าข้อมูลไม่ตรง จะเปิดแอปไม่ได้',yourName:'ชื่อของคุณ',yourPhone:'เบอร์มือถือ',yourCode:'รหัสส่วนตัว 4 หลัก',codeHint:'รหัสส่วนตัวของตัวเอง (ตอนแรกคือเลขท้ายเบอร์โทร 4 ตัว) ถามเจ้าของถ้ายังไม่รู้รหัส',useOtpInstead:'ยังไม่มีรหัส / ลืมรหัส — ขอ OTP แทน',enter:'เข้าแอป',sendOtp:'ส่งรหัส OTP',otpLabel:'รหัส OTP 6 หลัก',otpNote:'รหัสใช้ได้ 10 นาที เจ้าของจะส่งรหัสให้ทาง WhatsApp (ทดลอง: ไม่ได้ส่ง SMS จริง รหัสอยู่ในหน้าเจ้าของ)',verifyOtp:'ยืนยันรหัส',otpTitle:'รหัส OTP ทดลอง (เจ้าของเห็นเท่านั้น)',otpOwnerNote:'ทดลอง: ไม่ได้ส่ง SMS จริง รหัสจะขึ้นตรงนี้ เจ้าของส่งรหัสให้เด็กทาง WhatsApp เอง รหัสใช้ได้ 10 นาที',showOtps:'ดูรหัส OTP',adminsTitle:'แอดมิน (สูงสุด 3 คน — จัดตารางได้อย่างเดียว ไม่เห็นยอดเงิน)',adminsNote:'แอดมินแต่ละคนมีชื่อและ PIN ของตัวเอง ประวัติการเข้าใช้จะบอกว่าแอดมินคนไหนทำอะไร',addAdmin:'เพิ่มแอดมิน',phEve:'คืนก่อนวันหยุดนักขัตฤกษ์ (Bae\'s ปิดตี 4)',phEveNote:'วันที่ตั้งไว้แล้ว: 7 พ.ย. 2026 (Deepavali eve), 24 ธ.ค. 2026 (Christmas eve), 31 ธ.ค. 2026 (New Year\'s eve) — เพิ่มวันอื่นได้ตรงนี้',setPhEve:'ตั้งเป็นคืนก่อนวันหยุด',ownerHint:'เจ้าของ / แอดมิน: ตั้ง PIN ครั้งแรกด้านล่าง แล้วเข้าโซนของตัวเอง',setPin:'ตั้ง PIN',enterPin:'เข้าโซน PIN',clockTitle:'ตอกบัตร',shop:'ร้าน',covers:'แทนงานให้ใคร (ถ้ามี)',groupMode:'ตอกเป็นกลุ่ม (2–3 คน เลือกชื่อเพิ่มด้านล่าง)',groupMembers:'เพื่อนร่วมกะ',photo:'ถ่ายรูปยืนยัน',clockIn:'ตอกบัตรเข้า',clockOut:'ตอกบัตรออก',taxiAmt:'ค่าแท็กซี่กลับบ้านทั้งคัน ($) — ใส่ยอดเต็ม เฉพาะคนจ่าย',taxiPayer:'ใครจ่ายค่าแท็กซี่กลับบ้าน',receiptNo:'เลขใบเสร็จแท็กซี่',riders:'คนนั่งรถมาด้วย',receiptPhoto:'รูปบิลแท็กซี่',photoOut:'ถ่ายรูปตอนออก',confirmOut:'ยืนยันตอกออก',myHours:'ชั่วโมงของฉัน (ไม่มียอดเงิน)',show:'ดู',availTitle:'ลงวันว่าง (ล่วงหน้า 3 เดือน)',availNote:'แตะวันที่ว่าง (จะขึ้นสีเขียว) แล้วกดบันทึก — วันว่างที่เคยบันทึกไว้จะขึ้นสีเขียวอยู่แล้ว',save:'บันทึกวันว่าง',todayTitle:'ตารางการทำงานวันนี้',findTitle:'หาคนแทน',find:'ค้นหา',adminTitle:'แอดมิน — จัดตาราง (ไม่เห็นยอดเงิน)',addShift:'เพิ่มกะ',showSched:'ดูตาราง',backfill:'ลงกะย้อนหลัง',addBackfill:'ลงกะย้อนหลัง',alerts:'กะที่ขาดคน',checkAlerts:'เช็กกะขาดคน',ownerTitle:'เจ้าของ — ยอดเงิน (เฉพาะเจ้าของ)',showSummary:'ดูสรุปยอด',bills:'บิลส่งบริษัท / ส่งร้าน',dlDirect:'โหลดบิล Nicha (Date/Timing/Hr/1.5/Total)',dlBng:'โหลดบิล BNG ต่อร้าน',dlXlsx:'โหลด Excel สำรองทั้งเดือน (.xlsx)',staffDir:'รายชื่อพนักงาน + เบอร์มือถือ',phoneNote:'ใส่เบอร์มือถือของเด็กแต่ละคนไว้ตรงนี้ เด็กจะเข้าแอปได้ก็ต่อเมื่อกรอกชื่อ+เบอร์+รหัสส่วนตัวตรงกับที่ลงไว้ ถอดเบอร์ออกหรือปิดชื่อ = บล็อกทันที ไม่ต้องเปลี่ยนลิงก์',addStaff:'เพิ่มพนักงาน',rates:'เรท (ย้อนหลังได้)',setRate:'บันทึกเรท (ระบุวันเริ่มมีผล)',special:'วันเรท 1.5 เท่า',setSpecial:'ตั้งเป็นวัน 1.5x',accessLog:'ประวัติการเข้าใช้แอป',showLog:'ดูประวัติ',revoke:'ปิด/เปิดลิงก์สาธารณะ',revokeNote:'ถ้าลิงก์หลุดไปถึงคนนอก กดปิดตรงนี้ได้ทันที ทุกคนจะเปิดแอปไม่ได้จนกว่าเธอจะเปิดกลับ (ไม่ต้องเปลี่ยนลิงก์)',disableLink:'ปิดลิงก์สาธารณะ',enableLink:'เปิดลิงก์กลับ',changePin:'เปลี่ยน PIN',changePinBtn:'เปลี่ยน PIN',todayRefresh:'รีเฟรช',todayName:'ชื่อ',todayShop:'ร้าน',todayShift:'กะ',todayIn:'เข้า',todayOut:'ออก',todayStatus:'สถานะ',todayTaxi:'แท็กซี่',todayInDone:'เข้างานแล้ว ✅',todayOutDone:'ออกแล้ว',todayNotYet:'⏳ ยังไม่มา',todayNoShifts:'วันนี้ยังไม่มีกะที่ลงไว้ — ลงกะได้ที่แท็บตารางเดือน',todayTotal:'ทั้งหมด',todayUnit:'คน',todayInCount:'เข้างานแล้ว',todayMissing:'ยังไม่มา',todayAllIn:'มาครบแล้ว ✅'},
-en:{loginTitle:'Staff login',loginNote:'Enter your registered name, mobile number and personal code. If they do not match, you cannot open the app.',yourName:'Your name',yourPhone:'Mobile number',yourCode:'Personal code (4 digits)',codeHint:'Your personal code (initially the last 4 digits of your phone number). Ask the owner if you do not know it.',useOtpInstead:'No code yet / forgot code — request OTP instead',enter:'Enter app',sendOtp:'Send OTP code',otpLabel:'6-digit OTP code',otpNote:'Code valid for 10 minutes. The owner will send it to you on WhatsApp (trial: no real SMS is sent — the code is in the owner area).',verifyOtp:'Verify code',otpTitle:'Trial OTP codes (owner only)',otpOwnerNote:'Trial: no real SMS is sent. Codes appear here; send a code to the staff member yourself on WhatsApp. Codes expire after 10 minutes.',showOtps:'View OTP codes',adminsTitle:'Admins (max 3 — scheduling only, no money)',adminsNote:'Each admin has their own name and PIN. The activity log shows which admin did what.',addAdmin:'Add admin',phEve:'Public-holiday eve (Bae\'s closes 4am)',phEveNote:'Already set: 7 Nov 2026 (Deepavali eve), 24 Dec 2026 (Christmas eve), 31 Dec 2026 (New Year\'s eve) — add more dates here.',setPhEve:'Set as holiday eve',ownerHint:'Owner / Admin: set a PIN below first, then enter your area.',setPin:'Set PIN',enterPin:'Enter PIN area',clockTitle:'Clock in / out',shop:'Shop',covers:'Covering for (if any)',groupMode:'Group clock-in (2–3 people, pick more names below)',groupMembers:'Group members',photo:'Photo confirmation',clockIn:'Clock in',clockOut:'Clock out',taxiAmt:'Whole-cab taxi fare home ($) — payer only, full amount',taxiPayer:'Who paid the taxi home',receiptNo:'Taxi receipt no.',riders:'Riders',receiptPhoto:'Taxi receipt photo',photoOut:'Photo on clock-out',confirmOut:'Confirm clock-out',myHours:'My hours (no pay shown)',show:'Show',availTitle:'Availability (3 months ahead)',availNote:'Tap your free days (they turn green), then save — days you already saved show green.',save:'Save availability',todayTitle:"Today's schedule",findTitle:'Find a replacement',find:'Search',adminTitle:'Admin — scheduling only (no money)',addShift:'Add shift',showSched:'View schedule',backfill:'Backdated shift entry',addBackfill:'Add backdated shift',alerts:'Short-staffed shifts',checkAlerts:'Check shortages',ownerTitle:'Owner — money (owner only)',showSummary:'View summary',bills:'Bills to company / shop',dlDirect:'Download Nicha direct bill',dlBng:'Download BNG shop bill',dlXlsx:'Download monthly Excel backup (.xlsx)',staffDir:'Staff directory + phone numbers',phoneNote:'Enter each staff member’s phone here. Staff can only enter the app with a matching name + phone + personal code. Remove the phone or deactivate the name to block instantly — no link change needed.',addStaff:'Add staff',rates:'Rates (can be backdated)',setRate:'Save rate (with effective date)',special:'1.5x rate days',setSpecial:'Set as 1.5x day',accessLog:'App access history',showLog:'View history',revoke:'Disable / enable public link',revokeNote:'If the link leaks, disable it here instantly. Nobody can open the app until you re-enable it.',disableLink:'Disable public link',enableLink:'Enable link again',changePin:'Change PIN',changePinBtn:'Change PIN',todayRefresh:'Refresh',todayName:'Name',todayShop:'Shop',todayShift:'Shift',todayIn:'In',todayOut:'Out',todayStatus:'Status',todayTaxi:'Taxi',todayInDone:'Clocked in ✅',todayOutDone:'Clocked out',todayNotYet:'⏳ Not yet',todayNoShifts:'No shifts scheduled today — add shifts from the monthly roster tab',todayTotal:'Total',todayUnit:'people',todayInCount:'Clocked in',todayMissing:'Not here yet',todayAllIn:'All here ✅'}};
-function setLang(l){LANG=l;document.querySelectorAll('[data-t]').forEach(e=>{const k=e.dataset.t;if(T[l][k])e.textContent=T[l][k]});}
+th:{loginTitle:'เข้าสู่ระบบพนักงาน',loginNote:'กรอกชื่อ เบอร์มือถือ และรหัสส่วนตัวที่ลงทะเบียนไว้กับเจ้าของ ถ้าข้อมูลไม่ตรง จะเปิดแอปไม่ได้',yourName:'ชื่อของคุณ',yourPhone:'เบอร์มือถือ',yourCode:'รหัสส่วนตัว 4 หลัก',codeHint:'รหัสส่วนตัวของตัวเอง (ตอนแรกคือเลขท้ายเบอร์โทร 4 ตัว) ถามเจ้าของถ้ายังไม่รู้รหัส',useOtpInstead:'ยังไม่มีรหัส / ลืมรหัส — ขอ OTP แทน',enter:'เข้าแอป',sendOtp:'ส่งรหัส OTP',otpLabel:'รหัส OTP 6 หลัก',otpNote:'รหัสใช้ได้ 10 นาที เจ้าของจะส่งรหัสให้ทาง WhatsApp (ทดลอง: ไม่ได้ส่ง SMS จริง รหัสอยู่ในหน้าเจ้าของ)',verifyOtp:'ยืนยันรหัส',otpTitle:'รหัส OTP ทดลอง (เจ้าของเห็นเท่านั้น)',otpOwnerNote:'ทดลอง: ไม่ได้ส่ง SMS จริง รหัสจะขึ้นตรงนี้ เจ้าของส่งรหัสให้เด็กทาง WhatsApp เอง รหัสใช้ได้ 10 นาที',showOtps:'ดูรหัส OTP',adminsTitle:'แอดมิน (สูงสุด 3 คน — จัดตารางได้อย่างเดียว ไม่เห็นยอดเงิน)',adminsNote:'แอดมินแต่ละคนมีชื่อและ PIN ของตัวเอง ประวัติการเข้าใช้จะบอกว่าแอดมินคนไหนทำอะไร',addAdmin:'เพิ่มแอดมิน',phEve:'คืนก่อนวันหยุดนักขัตฤกษ์ (Bae\'s ปิดตี 4)',phEveNote:'วันที่ตั้งไว้แล้ว: 7 พ.ย. 2026 (Deepavali eve), 24 ธ.ค. 2026 (Christmas eve), 31 ธ.ค. 2026 (New Year\'s eve) — เพิ่มวันอื่นได้ตรงนี้',setPhEve:'ตั้งเป็นคืนก่อนวันหยุด',ownerHint:'เจ้าของ / แอดมิน: ตั้ง PIN ครั้งแรกด้านล่าง แล้วเข้าโซนของตัวเอง',setPin:'ตั้ง PIN',enterPin:'เข้าโซน PIN',clockTitle:'ตอกบัตร',shop:'ร้าน',covers:'แทนงานให้ใคร (ถ้ามี)',groupMode:'ตอกเป็นกลุ่ม (2–3 คน เลือกชื่อเพิ่มด้านล่าง)',groupMembers:'เพื่อนร่วมกะ',photo:'ถ่ายรูปยืนยัน',clockIn:'ตอกบัตรเข้า',clockOut:'ตอกบัตรออก',taxiAmt:'ค่าแท็กซี่กลับบ้านทั้งคัน ($) — ใส่ยอดเต็ม เฉพาะคนจ่าย',taxiPayer:'ใครจ่ายค่าแท็กซี่กลับบ้าน',receiptNo:'เลขใบเสร็จแท็กซี่',riders:'คนนั่งรถมาด้วย',receiptPhoto:'รูปบิลแท็กซี่',photoOut:'ถ่ายรูปตอนออก',confirmOut:'ยืนยันตอกออก',myHours:'ชั่วโมงของฉัน (ไม่มียอดเงิน)',show:'ดู',availTitle:'ลงวันว่าง (ล่วงหน้า 3 เดือน)',availNote:'แตะวันที่ว่าง (จะขึ้นสีเขียว) แล้วกดบันทึก — วันว่างที่เคยบันทึกไว้จะขึ้นสีเขียวอยู่แล้ว',save:'บันทึกวันว่าง',todayTitle:'ตารางการทำงานวันนี้',findTitle:'หาคนแทน',find:'ค้นหา',adminTitle:'แอดมิน — จัดตาราง (ไม่เห็นยอดเงิน)',addShift:'เพิ่มกะ',showSched:'ดูตาราง',backfill:'ลงกะย้อนหลัง',addBackfill:'ลงกะย้อนหลัง',alerts:'กะที่ขาดคน',checkAlerts:'เช็กกะขาดคน',ownerTitle:'เจ้าของ — ยอดเงิน (เฉพาะเจ้าของ)',showSummary:'ดูสรุปยอด',bills:'บิลส่งบริษัท / ส่งร้าน',dlDirect:'โหลดบิล Nicha (Date/Timing/Hr/1.5/Total)',dlBng:'โหลดบิล BNG ต่อร้าน',dlXlsx:'โหลด Excel สำรองทั้งเดือน (.xlsx)',staffDir:'รายชื่อพนักงาน + เบอร์มือถือ',phoneNote:'ใส่เบอร์มือถือของเด็กแต่ละคนไว้ตรงนี้ เด็กจะเข้าแอปได้ก็ต่อเมื่อกรอกชื่อ+เบอร์+รหัสส่วนตัวตรงกับที่ลงไว้ ถอดเบอร์ออกหรือปิดชื่อ = บล็อกทันที ไม่ต้องเปลี่ยนลิงก์',addStaff:'เพิ่มพนักงาน',rates:'เรท (ย้อนหลังได้)',setRate:'บันทึกเรท (ระบุวันเริ่มมีผล)',special:'วันเรท 1.5 เท่า',setSpecial:'ตั้งเป็นวัน 1.5x',accessLog:'ประวัติการเข้าใช้แอป',showLog:'ดูประวัติ',revoke:'ปิด/เปิดลิงก์สาธารณะ',revokeNote:'ถ้าลิงก์หลุดไปถึงคนนอก กดปิดตรงนี้ได้ทันที ทุกคนจะเปิดแอปไม่ได้จนกว่าเธอจะเปิดกลับ (ไม่ต้องเปลี่ยนลิงก์)',disableLink:'ปิดลิงก์สาธารณะ',enableLink:'เปิดลิงก์กลับ',changePin:'เปลี่ยน PIN',changePinBtn:'เปลี่ยน PIN',todayRefresh:'รีเฟรช',todayName:'ชื่อ',todayShop:'ร้าน',todayShift:'กะ',todayIn:'เข้า',todayOut:'ออก',todayStatus:'สถานะ',todayTaxi:'แท็กซี่',todayInDone:'เข้างานแล้ว ✅',todayOutDone:'ออกแล้ว',todayNotYet:'⏳ ยังไม่มา',todayNoShifts:'วันนี้ยังไม่มีกะที่ลงไว้ — ลงกะได้ที่แท็บตารางเดือน',todayTotal:'ทั้งหมด',todayUnit:'คน',todayInCount:'เข้างานแล้ว',todayMissing:'ยังไม่มา',todayAllIn:'มาครบแล้ว ✅',availPrev:'‹ เดือนก่อน',availNext:'เดือนถัดไป ›',availCount:'เลือกว่างไว้ {n} วัน (สีเขียว = ว่าง)',availSaved:'บันทึกวันว่างแล้ว {n} วัน',availLoginFirst:'กรุณาเข้าสู่ระบบพนักงานก่อน',leaveTitle:'ขอลาวัน',leaveNote:'ลาวันไหน วันที่ลาจะถูกเอาออกจากวันว่างให้อัตโนมัติ (ลาหลายวันติดกันได้ เลือกตั้งแต่วันที่ถึงวันที่ — ถ้ามีกะวันนั้นอยู่แล้ว เจ้าของจะเห็นว่าต้องหาคนแทน)',leaveFrom:'ตั้งแต่วันที่',leaveTo:'ถึงวันที่',leaveTypeSick:'ลาป่วย',leaveTypePersonal:'ลากิจ',leaveTypeAnnual:'ลาพักร้อน',leaveReasonPh:'เหตุผล (ถ้ามี)',leaveBtn:'ขอลา',leaveMyTitle:'วันลาของฉัน',leaveNone:'ยังไม่มีวันลา',leaveDone:'✅ ขอลาแล้ว {n} วัน — ถูกเอาออกจากวันว่างแล้ว',leaveSkipped:' (มี {n} วันที่ขอลาไปแล้ว ข้ามไป)',leaveFail:'ขอลาไม่ได้: ',leaveCancel:'ยกเลิกลา',leaveCancelQ1:'ยกเลิกวันลานี้?',leaveCancelQn:'ยกเลิกวันลาช่วงนี้ทั้งหมด?',findLeaveTitle:'แจ้งลา / ไม่มาทำงาน',findLeaveNote:'แจ้งล่วงหน้าว่ามาทำงานวันนั้นไม่ได้ เจ้าของจะเห็นคำขอและเลือกคนแทนให้เอง',reportBtn:'แจ้งลา',reportDone:'แจ้งลาแล้ว เจ้าของจะหาคนแทนให้',reportFail:'แจ้งไม่ได้: ',hoursNone:'เดือนนี้ยังไม่มีชั่วโมงในแอป',taxiCompany:'รถบริษัท',taxiEntered:'แท็กซี่ {n}',taxiNotEntered:'ยังไม่ได้ใส่ค่าแท็กซี่',taxiPhotos:' · มีรูปบิล {n} รูป',taxiEdit:'แก้ค่าแท็กซี่',taxiAdd:'ใส่ค่าแท็กซี่',taxiStepTitle:'ค่าแท็กซี่กลับบ้าน (ไม่บังคับ — ใส่ทีหลังก็ได้)',taxiSkip:'ข้าม (ไม่มีแท็กซี่)',groupNone:'ไม่มีเพื่อนให้เลือก',payerMe:' (ฉันจ่ายเอง)',payerOwner:'เจ้าของจ่าย',payerShop:'ร้านจ่าย',recNotFound:'ไม่พบกะนี้',loadFail:'ดูไม่ได้: '},
+en:{loginTitle:'Staff login',loginNote:'Enter your registered name, mobile number and personal code. If they do not match, you cannot open the app.',yourName:'Your name',yourPhone:'Mobile number',yourCode:'Personal code (4 digits)',codeHint:'Your personal code (initially the last 4 digits of your phone number). Ask the owner if you do not know it.',useOtpInstead:'No code yet / forgot code — request OTP instead',enter:'Enter app',sendOtp:'Send OTP code',otpLabel:'6-digit OTP code',otpNote:'Code valid for 10 minutes. The owner will send it to you on WhatsApp (trial: no real SMS is sent — the code is in the owner area).',verifyOtp:'Verify code',otpTitle:'Trial OTP codes (owner only)',otpOwnerNote:'Trial: no real SMS is sent. Codes appear here; send a code to the staff member yourself on WhatsApp. Codes expire after 10 minutes.',showOtps:'View OTP codes',adminsTitle:'Admins (max 3 — scheduling only, no money)',adminsNote:'Each admin has their own name and PIN. The activity log shows which admin did what.',addAdmin:'Add admin',phEve:'Public-holiday eve (Bae\'s closes 4am)',phEveNote:'Already set: 7 Nov 2026 (Deepavali eve), 24 Dec 2026 (Christmas eve), 31 Dec 2026 (New Year\'s eve) — add more dates here.',setPhEve:'Set as holiday eve',ownerHint:'Owner / Admin: set a PIN below first, then enter your area.',setPin:'Set PIN',enterPin:'Enter PIN area',clockTitle:'Clock in / out',shop:'Shop',covers:'Covering for (if any)',groupMode:'Group clock-in (2–3 people, pick more names below)',groupMembers:'Group members',photo:'Photo confirmation',clockIn:'Clock in',clockOut:'Clock out',taxiAmt:'Whole-cab taxi fare home ($) — payer only, full amount',taxiPayer:'Who paid the taxi home',receiptNo:'Taxi receipt no.',riders:'Riders',receiptPhoto:'Taxi receipt photo',photoOut:'Photo on clock-out',confirmOut:'Confirm clock-out',myHours:'My hours (no pay shown)',show:'Show',availTitle:'Availability (3 months ahead)',availNote:'Tap your free days (they turn green), then save — days you already saved show green.',save:'Save availability',todayTitle:"Today's schedule",findTitle:'Find a replacement',find:'Search',adminTitle:'Admin — scheduling only (no money)',addShift:'Add shift',showSched:'View schedule',backfill:'Backdated shift entry',addBackfill:'Add backdated shift',alerts:'Short-staffed shifts',checkAlerts:'Check shortages',ownerTitle:'Owner — money (owner only)',showSummary:'View summary',bills:'Bills to company / shop',dlDirect:'Download Nicha direct bill',dlBng:'Download BNG shop bill',dlXlsx:'Download monthly Excel backup (.xlsx)',staffDir:'Staff directory + phone numbers',phoneNote:'Enter each staff member’s phone here. Staff can only enter the app with a matching name + phone + personal code. Remove the phone or deactivate the name to block instantly — no link change needed.',addStaff:'Add staff',rates:'Rates (can be backdated)',setRate:'Save rate (with effective date)',special:'1.5x rate days',setSpecial:'Set as 1.5x day',accessLog:'App access history',showLog:'View history',revoke:'Disable / enable public link',revokeNote:'If the link leaks, disable it here instantly. Nobody can open the app until you re-enable it.',disableLink:'Disable public link',enableLink:'Enable link again',changePin:'Change PIN',changePinBtn:'Change PIN',todayTitle:"Today's schedule",todayRefresh:'Refresh',todayName:'Name',todayShop:'Shop',todayShift:'Shift',todayIn:'In',todayOut:'Out',todayStatus:'Status',todayTaxi:'Taxi',todayInDone:'Clocked in ✅',todayOutDone:'Clocked out',todayNotYet:'⏳ Not yet',todayNoShifts:'No shifts scheduled today — add shifts from the monthly roster tab',todayTotal:'Total',todayUnit:'people',todayInCount:'Clocked in',todayMissing:'Not here yet',todayAllIn:'All here ✅',availPrev:'‹ Previous month',availNext:'Next month ›',availCount:'Selected {n} free days (green = free)',availSaved:'Availability saved — {n} days',availLoginFirst:'Please log in as staff first',leaveTitle:'Request leave',leaveNote:'Pick your leave days — they are removed from your availability automatically (you can pick a range; if you have a shift that day, the owner will see a replacement is needed).',leaveFrom:'From',leaveTo:'To',leaveTypeSick:'Sick leave',leaveTypePersonal:'Personal leave',leaveTypeAnnual:'Annual leave',leaveReasonPh:'Reason (optional)',leaveBtn:'Request leave',leaveMyTitle:'My leave days',leaveNone:'No leave days yet',leaveDone:'✅ Leave requested for {n} days — removed from your availability',leaveSkipped:' ({n} days already on leave, skipped)',leaveFail:'Could not request leave: ',leaveCancel:'Cancel leave',leaveCancelQ1:'Cancel this leave day?',leaveCancelQn:'Cancel this whole leave period?',findLeaveTitle:'Report leave / cannot come to work',findLeaveNote:'Let the owner know in advance you cannot work that day — the owner will see the request and pick a replacement.',reportBtn:'Report leave',reportDone:'Leave reported — the owner will find a replacement',reportFail:'Could not report: ',hoursNone:'No hours in the app this month',taxiCompany:'Company transport',taxiEntered:'Taxi {n}',taxiNotEntered:'Taxi not entered yet',taxiPhotos:' · {n} receipt photos',taxiEdit:'Edit taxi',taxiAdd:'Add taxi',taxiStepTitle:'Taxi home (optional — you can add it later)',taxiSkip:'Skip (no taxi)',groupNone:'No colleagues to pick',payerMe:' (I paid)',payerOwner:'Owner paid',payerShop:'Shop paid',recNotFound:'Shift not found',loadFail:'Could not load: '}};
+function tf(k,n){return (T[LANG][k]||'').replace('{n}',n);}
+function syncLeaveTypeLabels(){const s=document.getElementById('leaveReqType');if(s){const map={'ลาป่วย':T[LANG].leaveTypeSick,'ลากิจ':T[LANG].leaveTypePersonal,'ลาพักร้อน':T[LANG].leaveTypeAnnual};[...s.options].forEach(o=>{if(map[o.value])o.textContent=map[o.value];});}const r1=document.getElementById('leaveReqReason');if(r1)r1.placeholder=T[LANG].leaveReasonPh;const r2=document.getElementById('leaveReason');if(r2)r2.placeholder=T[LANG].leaveReasonPh;}
+function setLang(l){LANG=l;try{localStorage.setItem('crewup_lang',l);}catch(e){}document.querySelectorAll('[data-t]').forEach(e=>{const k=e.dataset.t;if(T[l][k])e.textContent=T[l][k]});syncLeaveTypeLabels();if(me){try{if(typeof availMonth!=='undefined'&&availMonth)renderAvailCal();}catch(e){}loadMyLeaves();loadMyHours();loadToday();}}
 async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{'Content-Type':'application/json',...(opts.token?{Authorization:'Bearer '+opts.token}:{}),...(opts.headers||{})}});const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){j={raw:t}}if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j;}
 function compressImageFile(f){return new Promise(res=>{if(!f)return res('');const rd=new FileReader();rd.onerror=()=>res('');rd.onload=()=>{const img=new Image();img.onerror=()=>res('');img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,900/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.65))};img.src=rd.result};rd.readAsDataURL(f)})}
 function fileData(id){return compressImageFile(document.getElementById(id).files[0]);}
@@ -350,14 +351,14 @@ async function refreshMe(){
   const todayUTC=new Date().toISOString().slice(0,10);
   const lc=(st&&st.last_closed&&st.last_closed.date===todayUTC)?st.last_closed:null;
   if(st&&st.open){document.getElementById('openShift').textContent='⏱ Clocked in at '+st.open.shop+' since '+sgtHM(st.open.clock_in);document.getElementById('clockOutBox').style.display='block';document.getElementById('outStep').style.display='block';document.getElementById('taxiStep').style.display='none';window._openId=st.open.id;}
-  else if(lc){document.getElementById('openShift').textContent='✅ ตอกบัตรออกแล้ว '+sgtHM(lc.clock_out)+' ('+lc.hours+' ชม.) — ใส่ค่าแท็กซี่คืนนี้ได้ข้างล่าง';if(window._taxiSkipped!==lc.id){document.getElementById('clockOutBox').style.display='block';document.getElementById('outStep').style.display='none';document.getElementById('taxiStep').style.display='block';window._taxiRecordId=lc.id;window._taxiFromHours=false;window._taxiTransportMode=lc.transport_mode||'taxi';document.getElementById('taxiStepTitle').textContent='ค่าแท็กซี่กลับบ้าน (ไม่บังคับ — ใส่ทีหลังก็ได้)';document.getElementById('taxiPastInfo').style.display='none';document.getElementById('taxiSkipBtn').textContent='ข้าม (ไม่มีแท็กซี่)';}else{document.getElementById('clockOutBox').style.display='none';}}
+  else if(lc){document.getElementById('openShift').textContent=LANG==='en'?('✅ Clocked out at '+sgtHM(lc.clock_out)+' ('+lc.hours+'h) — you can add tonight\'s taxi below'):('✅ ตอกบัตรออกแล้ว '+sgtHM(lc.clock_out)+' ('+lc.hours+' ชม.) — ใส่ค่าแท็กซี่คืนนี้ได้ข้างล่าง');if(window._taxiSkipped!==lc.id){document.getElementById('clockOutBox').style.display='block';document.getElementById('outStep').style.display='none';document.getElementById('taxiStep').style.display='block';window._taxiRecordId=lc.id;window._taxiFromHours=false;window._taxiTransportMode=lc.transport_mode||'taxi';document.getElementById('taxiStepTitle').textContent=T[LANG].taxiStepTitle;document.getElementById('taxiPastInfo').style.display='none';document.getElementById('taxiSkipBtn').textContent=T[LANG].taxiSkip;}else{document.getElementById('clockOutBox').style.display='none';}}
   else{document.getElementById('openShift').textContent='Not clocked in.';document.getElementById('clockOutBox').style.display='none';}
   const sl=await api('/api/staff-list',{token:staffToken}).catch(()=>null);
   window._staffList=sl?sl.staff:[];
   if(sl){const others=sl.staff.filter(s=>s.id!==me.staff_id);
     const pill=s=>`<button type="button" onclick="togglePill(this,${s.id},'group')" style="margin:2px;padding:8px 12px;border-radius:20px;border:1px solid #ccc;background:#fff;color:#222"> ${s.name}</button>`;
     const rpill=s=>`<button type="button" data-id="${s.id}" onclick="togglePill(this,${s.id},'rider')" style="margin:2px;padding:8px 12px;border-radius:20px;border:1px solid #ccc;background:#fff;color:#222"> ${s.name}</button>`;
-    document.getElementById('groupPills').innerHTML=others.map(pill).join('')||'ไม่มีเพื่อนให้เลือก';
+    document.getElementById('groupPills').innerHTML=others.map(pill).join('')||T[LANG].groupNone;
     document.getElementById('riderPills').innerHTML=others.map(rpill).join('')||'—';
     cov.innerHTML='<option value="">—</option>'+others.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');}
   // Taxi payer: show every name as a tappable button (like the rider pills) — me first, already selected.
@@ -365,7 +366,7 @@ async function refreshMe(){
   const esc = s => s.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const ppill = (label, val, on) => `<button type="button" data-v="${esc(val)}" onclick="pickPayer(this)" style="margin:2px;padding:8px 12px;border-radius:20px;border:1px solid #ccc;background:${on?'#0d7a5f':'#fff'};color:${on?'#fff':'#222'}"> ${label}</button>`;
   const others2 = sl ? sl.staff.filter(s=>s.id!==me.staff_id) : [];
-  document.getElementById('taxiPayerPills').innerHTML = ppill(me.name+' (ฉันจ่ายเอง)', me.name, taxiPayerSel===me.name) + others2.map(s=>ppill(s.name, s.name, taxiPayerSel===s.name)).join('') + ppill('เจ้าของจ่าย','owner',taxiPayerSel==='owner') + ppill('ร้านจ่าย','shop',taxiPayerSel==='shop');
+  document.getElementById('taxiPayerPills').innerHTML = ppill(me.name+T[LANG].payerMe, me.name, taxiPayerSel===me.name) + others2.map(s=>ppill(s.name, s.name, taxiPayerSel===s.name)).join('') + ppill(T[LANG].payerOwner,'owner',taxiPayerSel==='owner') + ppill(T[LANG].payerShop,'shop',taxiPayerSel==='shop');
   // Prefill the taxi form from tonight's closed record (if any), so the
   // fare/riders can be corrected after clocking out.
   riderSel.clear();
@@ -384,9 +385,9 @@ function updateTaxiHint(){
   const amt=Number(document.getElementById('taxiAmt').value||0);
   const heads=1+riderSel.size;
   const per=+(amt/heads).toFixed(2);
-  let t='🚕 นั่ง '+heads+' คน · เบิกได้สูงสุด $'+(20*heads);
-  if(amt>0) t+=' · ตอนนี้ $'+per+'/คน';
-  if(amt>0&&per>20) t+=' — ⚠️ เกินเพดาน $20/คน เบิกได้แค่ $'+(20*heads)+' ถ้ามีคนนั่งมาด้วยให้แตะชื่อเพิ่ม';
+  let t=LANG==='en'?('🚕 '+heads+' rider'+(heads>1?'s':'')+' · max claim $'+(20*heads)):('🚕 นั่ง '+heads+' คน · เบิกได้สูงสุด $'+(20*heads));
+  if(amt>0) t+=LANG==='en'?(' · now $'+per+'/person'):(' · ตอนนี้ $'+per+'/คน');
+  if(amt>0&&per>20) t+=LANG==='en'?(' — ⚠️ over the $20/person cap, claimable max $'+(20*heads)+' — tap names to add riders'):(' — ⚠️ เกินเพดาน $20/คน เบิกได้แค่ $'+(20*heads)+' ถ้ามีคนนั่งมาด้วยให้แตะชื่อเพิ่ม');
   document.getElementById('taxiWarn').textContent=t;
 }
 function hideTaxiStep(){
@@ -415,7 +416,7 @@ async function doClockOutSimple(){
 }
 async function openTaxiForRecord(id){
   const rec=(window._myHoursRecords||[]).find(r=>r.id===id);
-  if(!rec){alert('ไม่พบกะนี้');return;}
+  if(!rec){alert(T[LANG].recNotFound);return;}
   window._taxiRecordId=rec.id;window._taxiFromHours=true;window._taxiTransportMode=rec.transport_mode||'taxi';
   showTab('clock');
   document.getElementById('clockOutBox').style.display='block';
@@ -435,7 +436,7 @@ async function openTaxiForRecord(id){
   const esc=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const ppill=(label,val,on)=>`<button type="button" data-v="${esc(val)}" onclick="pickPayer(this)" style="margin:2px;padding:8px 12px;border-radius:20px;border:1px solid #ccc;background:${on?'#0d7a5f':'#fff'};color:${on?'#fff':'#222'}"> ${label}</button>`;
   const others=(window._staffList||[]).filter(s=>s.id!==me.staff_id);
-  document.getElementById('taxiPayerPills').innerHTML=ppill(me.name+' (ฉันจ่ายเอง)',me.name,taxiPayerSel===me.name)+others.map(s=>ppill(s.name,s.name,taxiPayerSel===s.name)).join('')+ppill('เจ้าของจ่าย','owner',taxiPayerSel==='owner')+ppill('ร้านจ่าย','shop',taxiPayerSel==='shop');
+  document.getElementById('taxiPayerPills').innerHTML=ppill(me.name+T[LANG].payerMe,me.name,taxiPayerSel===me.name)+others.map(s=>ppill(s.name,s.name,taxiPayerSel===s.name)).join('')+ppill(T[LANG].payerOwner,'owner',taxiPayerSel==='owner')+ppill(T[LANG].payerShop,'shop',taxiPayerSel==='shop');
   // Rider pills: crew who clocked in at this shop that night. Saved riders
   // not in the crew are kept too, so the prefill is never lost.
   let crew=[];
@@ -456,7 +457,7 @@ async function saveTaxi(){
   try{const d=await api('/api/clock-record/taxi',{method:'POST',token:staffToken,body:JSON.stringify({record_id:window._taxiRecordId,taxi_amount:Number(document.getElementById('taxiAmt').value||0),taxi_payer:taxiPayerSel||me.name,taxi_receipt_no:document.getElementById('taxiReceipt').value,riders:[...riderSel],receipt_photos:receipts,transport_mode:window._taxiTransportMode||'taxi'})});
     document.getElementById('receiptPhoto').value='';updateReceiptCount();
     riderSel.clear();
-    if(window._taxiFromHours){window._taxiFromHours=false;refreshMe();alert('✅ บันทึกค่าแท็กซี่แล้ว $'+d.taxi_amount+' (เบิกได้ $'+d.capped+')'+(d.warnings&&d.warnings.length?' ⚠️ '+d.warnings.join('; '):''));showTab('hours');return;}
+    if(window._taxiFromHours){window._taxiFromHours=false;refreshMe();LANG==='en'?alert('✅ Taxi saved $'+d.taxi_amount+' (claimable $'+d.capped+')'+(d.warnings&&d.warnings.length?' ⚠️ '+d.warnings.join('; '):'')):alert('✅ บันทึกค่าแท็กซี่แล้ว $'+d.taxi_amount+' (เบิกได้ $'+d.capped+')'+(d.warnings&&d.warnings.length?' ⚠️ '+d.warnings.join('; '):''));showTab('hours');return;}
     document.getElementById('clockMsg').textContent='✅ บันทึกค่าแท็กซี่แล้ว $'+d.taxi_amount+' (เบิกได้ $'+d.capped+')'+(d.warnings&&d.warnings.length?' ⚠️ '+d.warnings.join('; '):'');
     refreshMe();}catch(e){document.getElementById('clockMsg').textContent='❌ '+e.message;}
 }
@@ -471,15 +472,19 @@ async function loadMyHours(){
       let taxi='';
       if(staffToken&&r.clock_out){
         const entered=(r.taxi_amount||0)>0||!!r.taxi_receipt_no||(r.receipt_photo_count||0)>0||r.transport_mode==='company';
-        const status=r.transport_mode==='company'?'รถบริษัท':(entered?('แท็กซี่ $'+(r.taxi_amount||0)):'ยังไม่ได้ใส่ค่าแท็กซี่');
-        const photos=(r.receipt_photo_count||0)>0?(' · มีรูปบิล '+r.receipt_photo_count+' รูป'):'';
-        taxi=' — '+status+photos+' <button class="ghost" onclick="openTaxiForRecord('+r.id+')">'+(entered?'แก้ค่าแท็กซี่':'ใส่ค่าแท็กซี่')+'</button>';
+        const status=r.transport_mode==='company'?T[LANG].taxiCompany:(entered?tf('taxiEntered','$'+(r.taxi_amount||0)):T[LANG].taxiNotEntered);
+        const photos=(r.receipt_photo_count||0)>0?tf('taxiPhotos',r.receipt_photo_count):'';
+        taxi=' — '+status+photos+' <button class="ghost" onclick="openTaxiForRecord('+r.id+')">'+(entered?T[LANG].taxiEdit:T[LANG].taxiAdd)+'</button>';
       }
-      return `<div>${r.date} · ${r.shop} · ${r.hours||''}h ${r.is_15x?'(1.5x)':''} ${r.covers_for?('covers '+r.covers_for):''} ${r.transport_mode==='company'?'(company transport)':''} ${r.taxi_warning?('⚠️ '+r.taxi_warning):''}${taxi}</div>`;}).join(''):'<p class="muted">เดือนนี้ยังไม่มีชั่วโมงในแอป</p>');
-  }catch(e){document.getElementById('myHours').innerHTML='<p>ดูไม่ได้: '+e.message+'</p>';}
+      return `<div>${r.date} · ${r.shop} · ${r.hours||''}h ${r.is_15x?'(1.5x)':''} ${r.covers_for?('covers '+r.covers_for):''} ${r.transport_mode==='company'?'(company transport)':''} ${r.taxi_warning?('⚠️ '+r.taxi_warning):''}${taxi}</div>`;}).join(''):'<p class="muted">'+T[LANG].hoursNone+'</p>');
+  }catch(e){document.getElementById('myHours').innerHTML='<p>'+T[LANG].loadFail+e.message+'</p>';}
 }
 const TH_MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const TH_DAYS=['อา','จ','อ','พ','พฤ','ศ','ส'];
+const EN_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const EN_MONTHS_S=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const EN_DAYS=['Su','Mo','Tu','We','Th','Fr','Sa'];
+const EN_WEEKDAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 let availLoaded=new Set(), availMonth=null;
 const fmtD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 async function buildAvailCal(){
@@ -499,12 +504,12 @@ function renderAvailCal(){
   const minM=new Date(today.getFullYear(),today.getMonth(),1);
   const maxM=new Date(today.getFullYear(),today.getMonth()+2,1);
   const nav=document.createElement('div');nav.style.cssText='display:flex;justify-content:space-between;align-items:center;margin:8px 0';
-  const prev=document.createElement('button');prev.className='ghost';prev.textContent='‹ เดือนก่อน';prev.disabled=availMonth<=minM;prev.onclick=()=>{availMonth=new Date(y,m-1,1);renderAvailCal();};
-  const next=document.createElement('button');next.className='ghost';next.textContent='เดือนถัดไป ›';next.disabled=availMonth>=maxM;next.onclick=()=>{availMonth=new Date(y,m+1,1);renderAvailCal();};
-  const title=document.createElement('b');title.textContent=TH_MONTHS[m]+' '+(y+543);
+  const prev=document.createElement('button');prev.className='ghost';prev.textContent=T[LANG].availPrev;prev.disabled=availMonth<=minM;prev.onclick=()=>{availMonth=new Date(y,m-1,1);renderAvailCal();};
+  const next=document.createElement('button');next.className='ghost';next.textContent=T[LANG].availNext;next.disabled=availMonth>=maxM;next.onclick=()=>{availMonth=new Date(y,m+1,1);renderAvailCal();};
+  const title=document.createElement('b');title.textContent=LANG==='en'?EN_MONTHS[m]+' '+y:TH_MONTHS[m]+' '+(y+543);
   nav.append(prev,title,next);box.appendChild(nav);
   const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center';
-  TH_DAYS.forEach(d=>{const h=document.createElement('div');h.className='muted';h.style.fontSize='12px';h.textContent=d;grid.appendChild(h);});
+  (LANG==='en'?EN_DAYS:TH_DAYS).forEach(d=>{const h=document.createElement('div');h.className='muted';h.style.fontSize='12px';h.textContent=d;grid.appendChild(h);});
   const first=new Date(y,m,1).getDay();
   const days=new Date(y,m+1,0).getDate();
   for(let i=0;i<first;i++)grid.appendChild(document.createElement('div'));
@@ -521,31 +526,31 @@ function renderAvailCal(){
   box.appendChild(grid);
   const c=document.createElement('p');c.id='availCount';c.className='muted';box.appendChild(c);updAvailCount();
 }
-function updAvailCount(){const el=document.getElementById('availCount');if(el)el.textContent='เลือกว่างไว้ '+availSet.size+' วัน (สีเขียว = ว่าง)';}
+function updAvailCount(){const el=document.getElementById('availCount');if(el)el.textContent=tf('availCount',availSet.size);}
 async function saveAvail(){
-  if(!me){alert('กรุณาเข้าสู่ระบบพนักงานก่อน');return;}
+  if(!me){alert(T[LANG].availLoginFirst);return;}
   const added=[...availSet].filter(d=>!availLoaded.has(d));
   const removed=[...availLoaded].filter(d=>!availSet.has(d));
   if(added.length)await api('/api/availability',{method:'POST',token:staffToken,body:JSON.stringify({staff_id:me.staff_id,dates:added,available:true})});
   if(removed.length)await api('/api/availability',{method:'POST',token:staffToken,body:JSON.stringify({staff_id:me.staff_id,dates:removed,available:false})});
   availLoaded=new Set(availSet);
-  alert('บันทึกวันว่างแล้ว '+availSet.size+' วัน');
+  alert(tf('availSaved',availSet.size));
 }
 const TH_MONTHS_S=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-function fmtTh(d){const p=d.split('-');return Number(p[2])+' '+TH_MONTHS_S[Number(p[1])-1]+' '+(Number(p[0])+543);}
+function fmtTh(d){const p=d.split('-');if(LANG==='en')return Number(p[2])+' '+EN_MONTHS_S[Number(p[1])-1]+' '+p[0];return Number(p[2])+' '+TH_MONTHS_S[Number(p[1])-1]+' '+(Number(p[0])+543);}
 function fmtRange(a,b){if(a===b)return fmtTh(a);const pa=a.split('-'),pb=b.split('-');if(pa[0]===pb[0]&&pa[1]===pb[1])return Number(pa[2])+'–'+fmtTh(b);return fmtTh(a)+' – '+fmtTh(b);}
 function nextDay(d){const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10);}
 async function requestLeave(){
   const f=document.getElementById('leaveReqFrom').value, t2=document.getElementById('leaveReqTo').value||f, t=document.getElementById('leaveReqType').value, r=document.getElementById('leaveReqReason').value;
   try{const d=await api('/api/leave',{method:'POST',token:staffToken,body:JSON.stringify({date_from:f,date_to:t2,type:t,reason:r})});
-    document.getElementById('leaveReqMsg').textContent='✅ ขอลาแล้ว '+d.added+' วัน — ถูกเอาออกจากวันว่างแล้ว'+(d.skipped?' (มี '+d.skipped+' วันที่ขอลาไปแล้ว ข้ามไป)':'');loadMyLeaves();buildAvailCal();}
-  catch(e){document.getElementById('leaveReqMsg').textContent='ขอลาไม่ได้: '+e.message;}
+    document.getElementById('leaveReqMsg').textContent=tf('leaveDone',d.added)+(d.skipped?tf('leaveSkipped',d.skipped):'');loadMyLeaves();buildAvailCal();}
+  catch(e){document.getElementById('leaveReqMsg').textContent=T[LANG].leaveFail+e.message;}
 }
 async function loadMyLeaves(){
   const box=document.getElementById('myLeaves');if(!box||!staffToken)return;
   try{const d=await api('/api/leaves/mine',{token:staffToken});
     const today=new Date().toISOString().slice(0,10);
-    if(!d.leaves.length){box.innerHTML='<p class="muted">ยังไม่มีวันลา</p>';return;}
+    if(!d.leaves.length){box.innerHTML='<p class="muted">'+T[LANG].leaveNone+'</p>';return;}
     const rows=[...d.leaves].sort((a,b)=>a.date<b.date?-1:1);
     const groups=[];
     for(const l of rows){
@@ -554,17 +559,17 @@ async function loadMyLeaves(){
       else groups.push({start:l.date,end:l.date,type:l.type,reason:l.reason,ids:[l.id]});
     }
     box.innerHTML=groups.reverse().map(g=>{
-      const n=g.ids.length, label=n>1?fmtRange(g.start,g.end)+' · '+g.type+' ('+n+' วัน)':fmtTh(g.start)+' · '+g.type;
-      return `<div>${label}${g.reason?' — '+g.reason:''} ${g.end>=today?`<button class="ghost" onclick="cancelLeaveRange([${g.ids.join(',')}])">ยกเลิกลา</button>`:''}</div>`;
+      const n=g.ids.length, label=n>1?fmtRange(g.start,g.end)+' · '+g.type+(LANG==='en'?' ('+n+' days)':' ('+n+' วัน)'):fmtTh(g.start)+' · '+g.type;
+      return `<div>${label}${g.reason?' — '+g.reason:''} ${g.end>=today?`<button class="ghost" onclick="cancelLeaveRange([${g.ids.join(',')}])">${T[LANG].leaveCancel}</button>`:''}</div>`;
     }).join('');
   }catch(e){box.innerHTML='';}
 }
-async function cancelLeaveRange(ids){if(!confirm(ids.length>1?'ยกเลิกวันลาช่วงนี้ทั้งหมด?':'ยกเลิกวันลานี้?'))return;for(const id of ids){try{await api('/api/leave/'+id,{method:'DELETE',token:staffToken});}catch(e){}}loadMyLeaves();}
+async function cancelLeaveRange(ids){if(!confirm(ids.length>1?T[LANG].leaveCancelQn:T[LANG].leaveCancelQ1))return;for(const id of ids){try{await api('/api/leave/'+id,{method:'DELETE',token:staffToken});}catch(e){}}loadMyLeaves();}
 function sgtHM(iso){if(!iso)return '';const d=new Date(new Date(iso).getTime()+8*3600e3);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');}
 async function loadToday(){
   try{const d=await api('/api/today-status',{token:staffToken||ownerToken||adminToken});
-    const wd=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][new Date(d.date+'T12:00:00').getDay()];
-    const dm=d.date.split('-');const dateTh=wd+' '+Number(dm[2])+' '+TH_MONTHS[Number(dm[1])-1]+' '+(Number(dm[0])+543);
+    const wd=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][new Date(d.date+'T12:00:00').getDay()];const wdEn=EN_WEEKDAYS[new Date(d.date+'T12:00:00').getDay()];
+    const dm=d.date.split('-');const dateTh=LANG==='en'?wdEn+' '+Number(dm[2])+' '+EN_MONTHS[Number(dm[1])-1]+' '+dm[0]:wd+' '+Number(dm[2])+' '+TH_MONTHS[Number(dm[1])-1]+' '+(Number(dm[0])+543);
     const L=T[LANG], isOwner=!!ownerToken;
     let rows=[], tot=0, inn=0;
     for(const s of d.shops){for(const x of s.scheduled){rows.push({shop:s.shop,...x});tot++;if(x.clocked_in)inn++;}for(const x of s.extra){rows.push({shop:s.shop,...x});tot++;if(x.clocked_in)inn++;}}
@@ -572,12 +577,12 @@ async function loadToday(){
     const taxiCell=x=>x.taxi_amount===undefined?'':(x.taxi_amount>0?'$'+x.taxi_amount+(x.taxi_payer?' ('+({staff:'เด็กจ่ายเอง',owner:'เจ้าของ',shop:'ร้าน'}[x.taxi_payer]||x.taxi_payer)+')':''):'—');
     const perShop=d.shops.filter(s=>s.scheduled.length).map(s=>{const miss=s.scheduled.filter(x=>!x.clocked_in).map(x=>x.staff);const innS=s.scheduled.filter(x=>x.clocked_in).length;return '<p><b>'+s.shop+'</b> · '+L.todayInCount+' '+innS+'/'+s.scheduled.length+' '+L.todayUnit+(miss.length?' · <span class="missing-label">'+L.todayMissing+' '+miss.length+' '+L.todayUnit+': '+miss.join(', ')+'</span>':' · '+L.todayAllIn)+'</p>';}).join('');
     document.getElementById('todayBox').innerHTML='<p><b>'+dateTh+'</b> · '+L.todayTotal+' '+tot+' '+L.todayUnit+' · '+L.todayInCount+' '+inn+' '+L.todayUnit+'</p>'+perShop+(rows.length?'<table><tr><th>'+L.todayName+'</th><th>'+L.todayShop+'</th><th>'+L.todayShift+'</th><th>'+L.todayIn+'</th><th>'+L.todayOut+'</th><th>'+L.todayStatus+'</th>'+(isOwner?'<th>'+L.todayTaxi+'</th>':'')+'</tr>'+rows.map(x=>`<tr${x.clocked_in?'':' class="missing"'}><td>${x.staff}${x.covers_for?' (แทน '+x.covers_for+')':''}${x.unscheduled?' (ไม่ได้ลงกะไว้)':''}</td><td>${x.shop}</td><td>${x.time_start||''}${x.time_end?'–'+x.time_end:''}</td><td>${x.clock_in_time||''}</td><td>${x.clock_out_time||''}</td><td>${status(x)}</td>${isOwner?'<td>'+taxiCell(x)+'</td>':''}</tr>`).join('')+'</table>':'<p class="muted">'+L.todayNoShifts+'</p>');
-  }catch(e){document.getElementById('todayBox').innerHTML='<p>ดูไม่ได้: '+e.message+'</p>';}
+  }catch(e){document.getElementById('todayBox').innerHTML='<p>'+T[LANG].loadFail+e.message+'</p>';}
 }
 async function reportLeave(){
   const d=document.getElementById('leaveDate').value, s=document.getElementById('leaveShop').value, r=document.getElementById('leaveReason').value;
-  try{await api('/api/cover-request',{method:'POST',token:staffToken,body:JSON.stringify({date:d,shop_id:Number(s),reason:r})});document.getElementById('leaveMsg').textContent='แจ้งลาแล้ว เจ้าของจะหาคนแทนให้';}
-  catch(e){document.getElementById('leaveMsg').textContent='แจ้งไม่ได้: '+e.message;}
+  try{await api('/api/cover-request',{method:'POST',token:staffToken,body:JSON.stringify({date:d,shop_id:Number(s),reason:r})});document.getElementById('leaveMsg').textContent=T[LANG].reportDone;}
+  catch(e){document.getElementById('leaveMsg').textContent=T[LANG].reportFail+e.message;}
 }
 async function loadCoverRequests(){
   const box=document.getElementById('coverReqBox');if(!box)return;
@@ -846,7 +851,7 @@ async function setSpecial(){await api('/api/special-day',{method:'POST',token:ow
 async function setPhEve(){await api('/api/ph-eve',{method:'POST',token:ownerToken,body:JSON.stringify({date:document.getElementById('pheDate').value})});alert('Public-holiday eve set — Bae\'s closes 4am that night');}
 async function changePin(){await api('/api/pin/setup',{method:'POST',body:JSON.stringify({role:document.getElementById('chgRole').value,pin:document.getElementById('chgNew').value,current_pin:document.getElementById('chgCurrent').value})});alert('PIN changed');}
 function setClockMode(g){isGroupMode=g;document.getElementById('groupBox').style.display=g?'block':'none';document.getElementById('modeSolo').className=g?'ghost':'';document.getElementById('modeGroup').className=g?'':'ghost';}
-setLang('th');
+(function(){let l='th';try{const s=localStorage.getItem('crewup_lang');if(s)l=s;else if((navigator.language||'').toLowerCase().startsWith('en'))l='en';}catch(e){if((navigator.language||'').toLowerCase().startsWith('en'))l='en';}setLang(l);})();
 loadDir().catch(()=>{});
 deviceLogin();
 </script></body></html>
