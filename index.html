@@ -13,6 +13,31 @@ label{font-size:14px;color:#555}.pill{display:inline-block;border:1px solid #999
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #eee;padding:6px 4px;text-align:left}tr.missing td{background:#fff3e0}.missing-label{color:#b3261e;font-weight:700}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{background:#e8ecea;color:#222;padding:9px 12px;font-size:14px}
 .tabs button.sel{background:#0d7a5f;color:#fff}
+.staff-card{background:#fff;border:1px solid #e3e8e6;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.staff-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.staff-head .lbl{font-weight:700;white-space:nowrap}
+.staff-head input{flex:1;min-width:120px;margin:0}
+.staff-head button{margin:0;padding:10px 14px;white-space:nowrap}
+.direct-tag{font-size:13px;color:#0d7a5f;font-weight:700;margin-top:6px}
+.staff-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.staff-field label{display:block;font-size:13px;color:#555;margin:10px 0 2px}
+.staff-field input{margin:0}
+.staff-field.full{grid-column:1/-1}
+.staff-sec{font-size:13px;font-weight:700;color:#0d7a5f;margin:14px 0 4px}
+.rate-list .rate-row+.rate-row{border-top:1px solid #f0f2f1}
+.rate-row{display:flex;align-items:center;gap:8px;padding:6px 0}
+.rate-row .shop{flex:1;font-size:15px}
+.rate-row .cur{color:#555}
+.rate-row input{width:120px;margin:0;text-align:right}
+.rate-row .per{color:#555;white-space:nowrap;font-size:14px}
+.code-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.code-row .st{white-space:nowrap}
+.code-row input{flex:1;min-width:120px;margin:0}
+.code-row button{margin:0;padding:10px 14px}
+.staff-actions{display:flex;gap:8px;margin-top:14px}
+.staff-actions button{flex:1;margin:0;padding:11px 6px}
+.staff-actions button.danger{flex:0 0 auto;padding:11px 18px}
+@media(max-width:420px){.staff-grid{grid-template-columns:1fr}}
 </style></head>
 <body>
 <h1>🕐 CrewUp</h1>
@@ -602,7 +627,7 @@ async function loadOwner(){
   const ad=await api('/api/owner/admins',{token:ownerToken});
   document.getElementById('adminDir').innerHTML=ad.admins.map(a=>`<div>${a.name} · ${a.active?'active':'deactivated'} · <input data-adminpin="${a.id}" type="password" placeholder="PIN ใหม่" style="width:110px"> <button onclick="changeAdminPin(${a.id})">Change PIN</button> <button class="ghost" onclick="toggleAdmin(${a.id},${a.active?0:1})">${a.active?'Deactivate':'Activate'}</button></div>`).join('')||'No admins yet (max 3).';
   const rm={};(d.rates||[]).forEach(r=>{(rm[r.staff_id]=rm[r.staff_id]||{})[r.shop_id]=r.worker_rate;});
-  document.getElementById('staffDir').innerHTML=d.staff.map(s=>{const esc=v=>(v||'').replace(/"/g,'&quot;');return `<div style="border-bottom:1px solid #eee;padding:8px 0">ชื่อ: <input data-staffname="${s.id}" value="${esc(s.name)}" style="width:130px"> <button onclick="renameStaff(${s.id})">เปลี่ยนชื่อ</button> ${s.direct_company?'(direct to company)':''}<br>เบอร์: <input data-phone="${s.id}" value="${esc(s.phone)}" placeholder="เบอร์มือถือ" style="width:130px"> PayNow/บัญชี: <input data-paynow="${s.id}" value="${esc(s.paynow)}" placeholder="PayNow หรือเลขบัญชี" style="width:170px"> ชื่อบัญชี: <input data-payname="${s.id}" value="${esc(s.payname)}" placeholder="ชื่อเจ้าของบัญชี" style="width:150px"><br>เรทแยกตามร้าน:<br>${d.shops.filter(sh=>sh.active).map(sh=>`${sh.name} $<input data-shoprate="${s.id}:${sh.id}" type="number" value="${(rm[s.id]||{})[sh.id]??''}" placeholder="ว่าง = ใช้เรท ${sh.name}" style="width:80px">`).join(' ')} /ชม.<br>ประวัติ: <input data-notes="${s.id}" value="${esc(s.notes)}" placeholder="ประวัติ เช่น เริ่มงานเมื่อไหร่ หมายเหตุ" style="width:100%"><br>รหัสส่วนตัว: ${s.has_login_code?'<b>ตั้งรหัสแล้ว ✓</b>':'<span class="bad">ยังไม่มีรหัส</span>'} <input data-logincode="${s.id}" type="password" inputmode="numeric" maxlength="8" placeholder="รหัสใหม่ 4–8 ตัว" style="width:130px"> <button onclick="saveLoginCode(${s.id})">ตั้งรหัส</button><br><button onclick="savePhone(${s.id})">บันทึก</button> <button class="ghost" onclick="toggleStaff(${s.id},${s.active?0:1})">${s.active?'Deactivate (block)':'Activate'}</button> <button class="danger" onclick="deleteStaff(${s.id},'${s.name}')">ลบ</button></div>`;}).join('');
+  document.getElementById('staffDir').innerHTML=d.staff.map(s=>{const esc=v=>(v||'').replace(/"/g,'&quot;');return `<div class="staff-card"><div class="staff-head"><span class="lbl">ชื่อ:</span> <input data-staffname="${s.id}" value="${esc(s.name)}"> <button onclick="renameStaff(${s.id})">เปลี่ยนชื่อ</button></div>${s.direct_company?'<div class="direct-tag">direct to company</div>':''}<div class="staff-grid"><div class="staff-field"><label>เบอร์มือถือ</label><input data-phone="${s.id}" value="${esc(s.phone)}" placeholder="เบอร์มือถือ"></div><div class="staff-field"><label>PayNow / เลขบัญชี</label><input data-paynow="${s.id}" value="${esc(s.paynow)}" placeholder="PayNow หรือเลขบัญชี"></div><div class="staff-field full"><label>ชื่อเจ้าของบัญชี</label><input data-payname="${s.id}" value="${esc(s.payname)}" placeholder="ชื่อเจ้าของบัญชี"></div></div><div class="staff-sec">เรทแยกตามร้าน</div><div class="rate-list">${d.shops.filter(sh=>sh.active).map(sh=>`<div class="rate-row"><span class="shop">${sh.name}</span><span class="cur">$</span><input data-shoprate="${s.id}:${sh.id}" type="number" value="${(rm[s.id]||{})[sh.id]??''}" placeholder="ว่าง = ใช้เรท ${sh.name}"><span class="per">/ชม.</span></div>`).join('')}</div><div class="staff-field"><label>ประวัติ</label><input data-notes="${s.id}" value="${esc(s.notes)}" placeholder="ประวัติ เช่น เริ่มงานเมื่อไหร่ หมายเหตุ"></div><div class="staff-sec">รหัสส่วนตัว</div><div class="code-row"><span class="st">${s.has_login_code?'<b>ตั้งรหัสแล้ว ✓</b>':'<span class="bad">ยังไม่มีรหัส</span>'}</span> <input data-logincode="${s.id}" type="password" inputmode="numeric" maxlength="8" placeholder="รหัสใหม่ 4–8 ตัว"> <button onclick="saveLoginCode(${s.id})">ตั้งรหัส</button></div><div class="staff-actions"><button onclick="savePhone(${s.id})">บันทึก</button> <button class="ghost" onclick="toggleStaff(${s.id},${s.active?0:1})">${s.active?'Deactivate (block)':'Activate'}</button> <button class="danger" onclick="deleteStaff(${s.id},'${s.name}')">ลบ</button></div></div>`;}).join('');
   document.getElementById('billStaff').innerHTML=d.staff.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
   document.getElementById('editStaff').innerHTML=document.getElementById('billStaff').innerHTML;document.getElementById('editMonth').value=new Date().toISOString().slice(0,7);
   document.getElementById('shopDir').innerHTML=d.shops.map(s=>{const esc=v=>(v||'').replace(/"/g,'&quot;');return `<div style="border-bottom:1px solid #eee;padding:8px 0"><input data-shopname="${s.id}" value="${esc(s.name)}" style="width:150px"> เอเจนต์ $<input data-shopagent="${s.id}" type="number" value="${s.agent_rate}" style="width:70px"> เด็ก $<input data-shopworker="${s.id}" type="number" value="${s.worker_rate}" style="width:70px"> <button onclick="saveShop(${s.id})">บันทึก</button> <button class="ghost" onclick="toggleShop(${s.id},${s.active?0:1})">${s.active?'เปิดอยู่':'ปิดอยู่ — กดเปิด'}</button></div>`;}).join('');
