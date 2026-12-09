@@ -543,11 +543,21 @@ async function handle(req, res) {
         const st = db.prepare('SELECT * FROM staff WHERE id=?').get(sid);
         if (!st || !st.active) { out.push({ staff_id: sid, error: 'staff deactivated — cannot clock in' }); continue; }
         const open = db.prepare('SELECT * FROM clock_records WHERE staff_id=? AND clock_out IS NULL').get(sid);
-        if (open) { out.push({ staff_id: sid, error: 'already clocked in', record_id: open.id }); continue; }
+        let forgot = null;
+        if (open) {
+          // Same-day open record = already clocked in tonight: block a duplicate.
+          if (open.date === date) { out.push({ staff_id: sid, error: 'already clocked in', record_id: open.id }); continue; }
+          // Open record from a PREVIOUS date = forgot to clock out. Allow
+          // tonight's clock-in, but warn the staff member and flag the old
+          // record for the owner to close.
+          forgot = { record_id: open.id, date: open.date, shop: shopName(open.shop_id) };
+        }
         const r = db.prepare('INSERT INTO clock_records(staff_id,shop_id,date,clock_in,is_15x,covers_for_id,photo_in,source,created_at,loc_in_lat,loc_in_lng,loc_in_acc,loc_in_status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
           .run(sid, b.shop_id, date, now.toISOString(), is15x(date) ? 1 : 0, b.covers_for_id || null, (b.photo || '').slice(0, 500000), ids.length > 1 ? 'group' : 'app', now.toISOString(), locIn.lat, locIn.lng, locIn.acc, locIn.status);
-        log(st.name, 'clock_in', shopName(b.shop_id) + ' ' + date + (b.covers_for_id ? ' covers ' + staffName(b.covers_for_id) : ''));
-        out.push({ staff_id: sid, record_id: Number(r.lastInsertRowid) });
+        log(st.name, 'clock_in', shopName(b.shop_id) + ' ' + date + (b.covers_for_id ? ' covers ' + staffName(b.covers_for_id) : '') + (forgot ? ' (forgot clock-out ' + forgot.date + ' ' + forgot.shop + ')' : ''));
+        const res = { staff_id: sid, record_id: Number(r.lastInsertRowid) };
+        if (forgot) res.forgot_clock_out = forgot;
+        out.push(res);
       }
       send(res, 200, { ok: true, results: out }); return;
     }
@@ -643,7 +653,7 @@ async function handle(req, res) {
       const shifts = db.prepare('SELECT * FROM shifts WHERE staff_id=? AND date=?').all(sid, today);
       const lc = db.prepare('SELECT * FROM clock_records WHERE staff_id=? AND clock_out IS NOT NULL ORDER BY clock_out DESC LIMIT 1').get(sid);
       const lastClosed = lc ? { id: lc.id, shop_id: lc.shop_id, shop: shopName(lc.shop_id), date: lc.date, clock_in: lc.clock_in, clock_out: lc.clock_out, hours: lc.hours, taxi_amount: lc.taxi_amount || 0, taxi_payer: lc.taxi_payer || '', taxi_receipt_no: lc.taxi_receipt_no || '', riders: JSON.parse(lc.riders || '[]'), transport_mode: lc.transport_mode || 'taxi', company_transport_at: lc.company_transport_at || '' } : null;
-      send(res, 200, { open: open ? { id: open.id, shop_id: open.shop_id, shop: shopName(open.shop_id), clock_in: open.clock_in } : null, shifts: shifts.map(s => ({ ...s, shop: shopName(s.shop_id), covers_for: s.covers_for_id ? staffName(s.covers_for_id) : null })), last_closed: lastClosed }); return;
+      send(res, 200, { open: open ? { id: open.id, shop_id: open.shop_id, shop: shopName(open.shop_id), clock_in: open.clock_in, date: open.date } : null, shifts: shifts.map(s => ({ ...s, shop: shopName(s.shop_id), covers_for: s.covers_for_id ? staffName(s.covers_for_id) : null })), last_closed: lastClosed }); return;
     }
     if (p === '/api/owner/agent-hours') {
       // Owner viewing her OWN hours: the owner is Nicha, the staff member flagged
